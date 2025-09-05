@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Organic Chem Adventure</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #e6f3fa;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+    #game-container {
+      background-color: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+      text-align: center;
+      width: 600px;
+    }
+    h1 {
+      color: #1a73e8;
+      font-size: 24px;
+    }
+    #character {
+      font-size: 50px;
+      margin-bottom: 10px;
+    }
+    #question {
+      font-size: 18px;
+      margin: 10px 0;
+    }
+    .option, .draggable {
+      background-color: #f1f3f4;
+      padding: 10px;
+      margin: 5px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+    .option:hover, .draggable:hover {
+      background-color: #d2e3fc;
+    }
+    #drop-zone {
+      border: 2px dashed #1a73e8;
+      padding: 20px;
+      margin: 10px 0;
+      min-height: 50px;
+      background-color: #f9f9f9;
+    }
+    #score, #level, #hint {
+      font-size: 16px;
+      margin: 10px 0;
+    }
+    #hint {
+      color: #e8710a;
+      cursor: pointer;
+    }
+    #feedback {
+      font-size: 16px;
+      font-weight: bold;
+      margin-top: 10px;
+    }
+    button {
+      background-color: #1a73e8;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 5px;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    button:hover {
+      background-color: #1557b0;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-container">
+    <div id="character">🧪</div>
+    <h1>Organic Chem Adventure</h1>
+    <div id="score">คะแนน: 0</div>
+    <div id="level">ด่าน: 1</div>
+    <div id="question"></div>
+    <div id="options"></div>
+    <div id="drop-zone">ลากส่วนประกอบมาที่นี่</div>
+    <div id="hint">⚗️ ต้องการตัวช่วย?</div>
+    <div id="feedback"></div>
+    <button id="next-btn" style="display: none;">ด่านต่อไป</button>
+  </div>
+
+  <script>
+    const levels = [
+      {
+        question: "สร้างสูตรโครงสร้างของ ethane (C2H6) และตั้งชื่อตาม IUPAC",
+        correctAnswer: "CH3-CH3",
+        options: ["CH3-CH3", "CH3-CH2-CH3", "CH2=CH2"],
+        hint: "Ethane เป็นอัลเคนที่มีคาร์บอน 2 ตัว และมีพันธะเดี่ยว"
+      },
+      {
+        question: "จับคู่สูตรโครงสร้างของ ethene (C2H4) กับชื่อ IUPAC",
+        correctAnswer: "CH2=CH2",
+        options: ["CH3-CH3", "CH2=CH2", "CH≡CH"],
+        hint: "Ethene เป็นอัลคีนที่มีพันธะคู่หนึ่งคู่"
+      },
+      {
+        question: "ลากส่วนประกอบเพื่อสร้าง ethyne (C2H2) และตั้งชื่อ",
+        correctAnswer: "CH≡CH",
+        options: ["CH3-CH3", "CH2=CH2", "CH≡CH"],
+        hint: "Ethyne เป็นอัลไคน์ที่มีพันธะสามหนึ่งคู่"
+      }
+    ];
+
+    let currentLevel = 0;
+    let score = 0;
+
+    const questionDiv = document.getElementById('question');
+    const optionsDiv = document.getElementById('options');
+    const dropZone = document.getElementById('drop-zone');
+    const feedbackDiv = document.getElementById('feedback');
+    const scoreDiv = document.getElementById('score');
+    const levelDiv = document.getElementById('level');
+    const hintDiv = document.getElementById('hint');
+    const nextBtn = document.getElementById('next-btn');
+
+    function loadLevel() {
+      const level = levels[currentLevel];
+      questionDiv.textContent = level.question;
+      optionsDiv.innerHTML = '';
+      dropZone.textContent = 'ลากส่วนประกอบมาที่นี่';
+      feedbackDiv.textContent = '';
+
+      level.options.forEach(option => {
+        const div = document.createElement('div');
+        div.className = 'option draggable';
+        div.textContent = option;
+        div.draggable = true;
+        div.addEventListener('dragstart', (e) => {
+          e.dataTransfer.setData('text', option);
+        });
+        optionsDiv.appendChild(div);
+      });
+
+      dropZone.addEventListener('dragover', (e) => e.preventDefault());
+      dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        const data = e.dataTransfer.getData('text');
+        dropZone.textContent = data;
+        checkAnswer(data);
+      });
+
+      hintDiv.onclick = () => {
+        feedbackDiv.textContent = `ตัวช่วย: ${level.hint}`;
+      };
+
+      nextBtn.style.display = 'none';
+    }
+
+    function checkAnswer(answer) {
+      const correct = levels[currentLevel].correctAnswer;
+      if (answer === correct) {
+        score += 10;
+        scoreDiv.textContent = `คะแนน: ${score}`;
+        feedbackDiv.textContent = '🎉 สุดยอด! ตอบถูก!';
+        if (currentLevel < levels.length - 1) {
+          nextBtn.style.display = 'block';
+        } else {
+          feedbackDiv.textContent += ' 🏆 คุณพิชิตทุกด่านแล้ว!';
+        }
+      } else {
+        feedbackDiv.textContent = '💥 ตอบผิด ลองใหม่!';
+      }
+    }
+
+    nextBtn.addEventListener('click', () => {
+      currentLevel++;
+      levelDiv.textContent = `ด่าน: ${currentLevel + 1}`;
+      loadLevel();
+    });
+
+    loadLevel();
+  </script>
+</body>
+</html>
